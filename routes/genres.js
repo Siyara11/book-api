@@ -139,48 +139,4 @@ router.put('/:id', (req, res) => {
   }
 });
 
-// ========== DELETE /genres/:id - Delete genre ==========
-// HTTP Status: 200 OK, 404 Not Found, 409 Conflict (genre has books)
-// REFERENTIAL INTEGRITY: Prevents deletion if books reference this genre
-router.delete('/:id', (req, res) => {
-  try {
-    const genreId = parseInt(req.params.id);
-    const genres = readGenres();
-    const books = readBooks();
-    
-    const genreIndex = genres.findIndex(g => g.id === genreId);
-    
-    if (genreIndex === -1) {
-      return res.status(404).json({ 
-        error: 'Not Found',
-        message: `Genre with ID ${genreId} does not exist` 
-      });
-    }
-    
-    // CRITICAL: Referential integrity check
-    // Check if any books reference this genre
-    const associatedBooks = books.filter(b => b.genreId === genreId);
-    
-    if (associatedBooks.length > 0) {
-      return res.status(409).json({ 
-        error: 'Conflict',
-        message: 'Cannot delete genre with associated books',
-        details: `Genre is used by ${associatedBooks.length} book(s)`,
-        books: associatedBooks.map(b => ({ id: b.id, title: b.title }))
-      });
-    }
-    
-    const deletedGenre = genres[genreIndex];
-    genres.splice(genreIndex, 1);
-    writeGenres(genres);
-    
-    res.status(200).json({ 
-      message: 'Genre deleted successfully',
-      deletedGenre: deletedGenre
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete genre' });
-  }
-});
-
 module.exports = router;
